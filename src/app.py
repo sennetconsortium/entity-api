@@ -515,24 +515,48 @@ def get_status():
         # check the entity-url doi redirect
         try:
             service = {"name": "doi-redirect", "status": True}
+
             entity_ws_url = current_app.config["ENTITY_API_URL"].strip().rstrip("/")
+            endpoint = f"{entity_ws_url}/doi/redirect/SNT577.KHFG.572"
+
+            # Check the Entity API redirect
             res = requests.get(
-                entity_ws_url + "/doi/redirect/SNT577.KHFG.572", verify=False, allow_redirects=False
+                endpoint,
+                allow_redirects=False,
+                timeout=(3, 10),
             )
+
             if res.status_code != 307:
                 raise Exception(
-                    f"Entity API DOI redirect URL {entity_ws_url} failed with status code {res.status_code}"
+                    f"DOI redirect endpoint returned HTTP {res.status_code}: {endpoint}"
                 )
-            redirect_url = res.headers["Location"]
-            res = requests.get(redirect_url, allow_redirects=True, timeout=2)
-            if res.status_code not in range(200, 300):
+
+            redirect_url = res.headers.get("Location")
+
+            if not redirect_url:
+                raise Exception("DOI redirect returned 307 without a Location header")
+
+            # Check the redirect destination
+            res = requests.get(
+                redirect_url,
+                allow_redirects=True,
+                timeout=(3, 10),
+            )
+
+            if not 200 <= res.status_code < 300:
                 raise Exception(
-                    f"Entity API DOI redirect URL {redirect_url} failed with status code {res.status_code}"
+                    f"DOI redirect destination returned HTTP {res.status_code}: {redirect_url}"
                 )
+
         except Exception as e:
-            logger.error(f"Error checking Entity API DOI redirect: {str(e)}", exc_info=True)
+            logger.error(
+                "DOI redirect health check failed: %s",
+                e,
+                exc_info=True,
+            )
+
             service["status"] = False
-            service["message"] = "DOI redirect check failed"
+            service["message"] = str(e)
             response_code = 500
         status_data["services"].append(service)
 
