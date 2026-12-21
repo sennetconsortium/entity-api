@@ -290,7 +290,7 @@ def test_update_dataset(app, requests, database):
 
     with app.test_client() as client:
         data = {
-            "description": "New Testing lab notes",
+            "description": "New Testing lab notes. Light Sheet data from 2 organs of 2 different sources: liver of human of unknown age, race and sex, and blood of x year-old white male",
             "contributors": [
                 {
                     "affiliation": "Test Laboratory",
