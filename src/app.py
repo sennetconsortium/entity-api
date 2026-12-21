@@ -517,7 +517,7 @@ def get_status():
             service = {"name": "doi-redirect", "status": True}
 
             entity_ws_url = current_app.config["ENTITY_API_URL"].strip().rstrip("/")
-            endpoint = f"{entity_ws_url}/doi/redirect/SNT577.KHFG.572"
+            endpoint = f"{entity_ws_url}/doi/redirect/SNT243.TZFN.774"
 
             # Check the Entity API redirect
             res = requests.get(
@@ -563,7 +563,7 @@ def get_status():
         # check the doi.org redirect
         try:
             service = {"name": "doi.org", "status": True}
-            doi_org_url = "https://doi.org/10.60586/SNT577.KHFG.572"
+            doi_org_url = "https://doi.org/10.60586/SNT243.TZFN.774"
             res = requests.get(doi_org_url, allow_redirects=False)
             if res.status_code != 302:
                 raise Exception(
