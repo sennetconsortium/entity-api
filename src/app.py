@@ -510,52 +510,48 @@ def get_status():
         status_data["services"].append(service)
 
     if file_build_content.startswith("main"):
-        # assume production build
+        # Production build only
 
-        # check the entity-url doi redirect
+        # Check the Entity API DOI redirect
         try:
             service = {"name": "doi-redirect", "status": True}
+
             entity_ws_url = current_app.config["ENTITY_API_URL"].strip().rstrip("/")
+            redirect_endpoint = f"{entity_ws_url}/doi/redirect/SNT243.TZFN.774"
+
+            # Verify that the Entity API returns HTTP 307
             res = requests.get(
-                entity_ws_url + "/doi/redirect/SNT577.KHFG.572", verify=False, allow_redirects=False
+                redirect_endpoint,
+                allow_redirects=False,
+                timeout=(3, 10),
             )
+
             if res.status_code != 307:
                 raise Exception(
-                    f"Entity API DOI redirect URL {entity_ws_url} failed with status code {res.status_code}"
+                    f"Entity API DOI redirect URL {redirect_endpoint} "
+                    f"returned HTTP {res.status_code}, expected 307"
                 )
-            redirect_url = res.headers["Location"]
-            res = requests.get(redirect_url, allow_redirects=True, timeout=2)
-            if res.status_code not in range(200, 300):
-                raise Exception(
-                    f"Entity API DOI redirect URL {redirect_url} failed with status code {res.status_code}"
-                )
-        except Exception as e:
-            logger.error(f"Error checking Entity API DOI redirect: {str(e)}", exc_info=True)
-            service["status"] = False
-            service["message"] = "DOI redirect check failed"
-            response_code = 500
-        status_data["services"].append(service)
 
-        # check the doi.org redirect
-        try:
-            service = {"name": "doi.org", "status": True}
-            doi_org_url = "https://doi.org/10.60586/SNT577.KHFG.572"
-            res = requests.get(doi_org_url, allow_redirects=False)
-            if res.status_code != 302:
+            # Verify that the redirect includes a destination
+            redirect_url = res.headers.get("Location")
+
+            if not redirect_url:
                 raise Exception(
-                    f"DOI redirect URL {doi_org_url} failed with status code {res.status_code}"
+                    f"Entity API DOI redirect URL {redirect_endpoint} "
+                    "did not return a Location header"
                 )
-            redirect_url = res.headers["Location"]
-            res = requests.get(redirect_url, allow_redirects=True, timeout=2)
-            if res.status_code not in range(200, 300):
-                raise Exception(
-                    f"DOI redirect URL {redirect_url} failed with status code {res.status_code}"
-                )
+
         except Exception as e:
-            logger.error(f"Error checking DOI.org redirect: {str(e)}", exc_info=True)
+            logger.error(
+                "Error checking Entity API DOI redirect: %s",
+                e,
+                exc_info=True,
+            )
+
             service["status"] = False
-            service["message"] = "doi.org redirect check failed"
+            service["message"] = str(e)
             response_code = 500
+
         status_data["services"].append(service)
 
     return jsonify(status_data), response_code
