@@ -562,24 +562,42 @@ def get_status():
 
         # check the doi.org redirect
         try:
-            service = {"name": "doi.org", "status": True}
-            doi_org_url = "https://doi.org/10.60586/SNT243.TZFN.774"
-            res = requests.get(doi_org_url, allow_redirects=False)
-            if res.status_code != 302:
+            service = {"name": "doi-redirect", "status": True}
+
+            entity_ws_url = current_app.config["ENTITY_API_URL"].strip().rstrip("/")
+            redirect_endpoint = f"{entity_ws_url}/doi/redirect/SNT243.TZFN.774"
+
+            # Check that the Entity API returns the expected redirect
+            res = requests.get(
+                redirect_endpoint,
+                allow_redirects=False,
+                timeout=(3, 10),
+            )
+
+            if res.status_code != 307:
                 raise Exception(
-                    f"DOI redirect URL {doi_org_url} failed with status code {res.status_code}"
+                    f"Entity API DOI redirect URL {redirect_endpoint} "
+                    f"failed with status code {res.status_code}"
                 )
-            redirect_url = res.headers["Location"]
-            res = requests.get(redirect_url, allow_redirects=True, timeout=2)
-            if res.status_code not in range(200, 300):
+
+            # Verify that the redirect includes a destination
+            redirect_url = res.headers.get("Location")
+
+            if not redirect_url:
                 raise Exception(
-                    f"DOI redirect URL {redirect_url} failed with status code {res.status_code}"
+                    f"Entity API DOI redirect URL {redirect_endpoint} "
+                    "did not return a Location header"
                 )
+
         except Exception as e:
-            logger.error(f"Error checking DOI.org redirect: {str(e)}", exc_info=True)
+            logger.error(
+                f"Error checking Entity API DOI redirect: {str(e)}",
+                exc_info=True,
+            )
             service["status"] = False
-            service["message"] = "doi.org redirect check failed"
+            service["message"] = "DOI redirect check failed"
             response_code = 500
+
         status_data["services"].append(service)
 
     return jsonify(status_data), response_code
