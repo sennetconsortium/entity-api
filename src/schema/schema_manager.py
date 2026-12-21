@@ -1705,7 +1705,7 @@ def validate_json_data_against_schema(
                 if min_length is not None:
                     if len(json_data_dict[key]) < min_length:
                         noun = 'characters' if data_type == 'string' else 'elements'
-                        preflight_failure.append(f'Invalid data length for {key}. Should be atleast {min_length} {noun} in length.')
+                        preflight_failure.append(f'Invalid data length for {key}. Should be at least {min_length} {noun} in length.')
 
 
     if len(preflight_failure) > 0:
