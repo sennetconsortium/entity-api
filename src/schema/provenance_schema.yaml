@@ -516,7 +516,7 @@ ENTITIES:
         description: "A list of antibodies used in the assay that created the dataset"
       description:
         type: string
-        description: "Free text description of the dataset. Must be atleast 50 characters in length."
+        description: "Free text description of the dataset. Must be at least 50 characters in length."
         min_length: 50
       dataset_info:
         type: string
