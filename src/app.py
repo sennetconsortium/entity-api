@@ -510,64 +510,16 @@ def get_status():
         status_data["services"].append(service)
 
     if file_build_content.startswith("main"):
-        # assume production build
+        # Production build only
 
-        # check the entity-url doi redirect
-        try:
-            service = {"name": "doi-redirect", "status": True}
-
-            entity_ws_url = current_app.config["ENTITY_API_URL"].strip().rstrip("/")
-            endpoint = f"{entity_ws_url}/doi/redirect/SNT243.TZFN.774"
-
-            # Check the Entity API redirect
-            res = requests.get(
-                endpoint,
-                allow_redirects=False,
-                timeout=(3, 10),
-            )
-
-            if res.status_code != 307:
-                raise Exception(
-                    f"DOI redirect endpoint returned HTTP {res.status_code}: {endpoint}"
-                )
-
-            redirect_url = res.headers.get("Location")
-
-            if not redirect_url:
-                raise Exception("DOI redirect returned 307 without a Location header")
-
-            # Check the redirect destination
-            res = requests.get(
-                redirect_url,
-                allow_redirects=True,
-                timeout=(3, 10),
-            )
-
-            if not 200 <= res.status_code < 300:
-                raise Exception(
-                    f"DOI redirect destination returned HTTP {res.status_code}: {redirect_url}"
-                )
-
-        except Exception as e:
-            logger.error(
-                "DOI redirect health check failed: %s",
-                e,
-                exc_info=True,
-            )
-
-            service["status"] = False
-            service["message"] = str(e)
-            response_code = 500
-        status_data["services"].append(service)
-
-        # check the doi.org redirect
+        # Check the Entity API DOI redirect
         try:
             service = {"name": "doi-redirect", "status": True}
 
             entity_ws_url = current_app.config["ENTITY_API_URL"].strip().rstrip("/")
             redirect_endpoint = f"{entity_ws_url}/doi/redirect/SNT243.TZFN.774"
 
-            # Check that the Entity API returns the expected redirect
+            # Verify that the Entity API returns HTTP 307
             res = requests.get(
                 redirect_endpoint,
                 allow_redirects=False,
@@ -577,7 +529,7 @@ def get_status():
             if res.status_code != 307:
                 raise Exception(
                     f"Entity API DOI redirect URL {redirect_endpoint} "
-                    f"failed with status code {res.status_code}"
+                    f"returned HTTP {res.status_code}, expected 307"
                 )
 
             # Verify that the redirect includes a destination
@@ -591,11 +543,13 @@ def get_status():
 
         except Exception as e:
             logger.error(
-                f"Error checking Entity API DOI redirect: {str(e)}",
+                "Error checking Entity API DOI redirect: %s",
+                e,
                 exc_info=True,
             )
+
             service["status"] = False
-            service["message"] = "DOI redirect check failed"
+            service["message"] = str(e)
             response_code = 500
 
         status_data["services"].append(service)
