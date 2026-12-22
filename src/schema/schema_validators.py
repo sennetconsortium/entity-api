@@ -9,6 +9,7 @@ from schema import schema_manager
 from schema import schema_errors
 from schema import schema_neo4j_queries
 from schema.schema_constants import SchemaConstants
+from atlas_consortia_commons.string import equals
 
 logger = logging.getLogger(__name__)
 
@@ -367,6 +368,34 @@ def validate_application_header_before_property_create(
     _validate_application_header(SchemaConstants.ALLOWED_APPLICATIONS, request.headers)
 
 
+def validate_dataset_description(
+    property_key, normalized_entity_type, request, existing_data_dict, new_data_dict
+):
+    """
+    Validate the length of provided value of Dataset.description
+
+    Parameters
+    ----------
+    property_key : str
+        The target property key
+    normalized_type : str
+        Dataset
+    request: Flask request object
+        The instance of Flask request passed in from application request
+    existing_data_dict : dict
+        A dictionary that contains all existing entity properties
+    new_data_dict : dict
+        The json data in request body, already after the regular validations
+    """
+    if equals(existing_data_dict["entity_type"], "Dataset"):
+        description = new_data_dict.get('description')
+        create_action = new_data_dict.get('creation_action', existing_data_dict.get('creation_action'))
+        if equals(create_action, 'Create Dataset Activity'):
+            min_length = 50
+            if description is None or len(description) < min_length:
+                raise ValueError(f"Invalid data length for description. Should be at least {min_length} characters in length.")
+                
+            
 """
 Validate the provided value of Dataset.status on update via PUT
 
