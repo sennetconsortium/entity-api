@@ -1690,7 +1690,6 @@ def validate_json_data_against_schema(
 
     # Check if keys in request json are supported
     unsupported_keys = []
-    preflight_failure = []
     for key in json_data_keys:
         if key not in schema_keys:
             if normalized_entity_type == "Sample" or normalized_entity_type == "Source":
@@ -1698,20 +1697,6 @@ def validate_json_data_against_schema(
                     unsupported_keys.append(key)
             else:
                 unsupported_keys.append(key)
-        else:
-            data_type = properties[key]['type']
-            if data_type in ['list', 'string']:
-                min_length = properties[key].get('min_length')
-                if min_length is not None:
-                    if len(json_data_dict[key]) < min_length:
-                        noun = 'characters' if data_type == 'string' else 'elements'
-                        preflight_failure.append(f'Invalid data length for {key}. Should be at least {min_length} {noun} in length.')
-
-
-    if len(preflight_failure) > 0:
-        raise schema_errors.SchemaValidationException(
-            f"Fails initial property type validation: {separator.join(preflight_failure)}"
-        )
 
     if len(unsupported_keys) > 0:
         # No need to log the validation errors
